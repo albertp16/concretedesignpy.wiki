@@ -15,6 +15,14 @@ All these checks and resulting values (stress utilization, deflection ratio, req
 
 **CONSTANTS AND DEFINITIONS**
 
+`MM_TO_M = 0.001          # Convert millimeters to meters
+UW_CONC = 23.56          # Unit weight of concrete (kN/m³)
+UW_STEEL = 77            # Approx. unit weight of steel (kN/m³)
+WIDTH = 1000             # 1000 mm (i.e. 1 meter) width of slab for design
+BEAM_WIDTH = 350         # Beam width to reduce clear span if needed
+EFFECTIVE_WIDTH = 0.995  # Effective coverage width factor (DN-4 deck property)
+`
+
 **1. Unit Conversions**
 
 * MM_TO_M helps convert mm to m. Needed when dealing with loads in kN/m or kN/m² vs. geometric input in mm.
