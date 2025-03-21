@@ -63,7 +63,7 @@ data[11] = f_vibration, a factor that might amplify loads for dynamic/vibration 
 WIDTH = 1000 mm (design strip width).
 MM_TO_M = 0.001 to convert mm → m, ensuring the final load is in kN/m.
 
-w_ll = (live load in kPa) x vibration factor x 1000 x 0.001 = kN/m
+w_l_l = (live load in kPa) x vibration factor x 1000 x 0.001 = kN/m
 
 ***
 
@@ -85,4 +85,13 @@ So we measure from the slab bottom to the top bar centroid. The formula subtract
 
 **SECTION PROPERTIES SETUP**
 
-asd: Steel deck area for the 1 m strip. a_\text{sd} \;=\; \frac{\text{(nominal_width)} \times \text{(deck_thickness)}}{\text{(EFFECTIVE\_WIDTH)}} This presumably transforms the deck coverage difference if effective_width < 1.0.
+asd: Steel Deck Area for the 1m strip. This presumably transforms the deck coverage difference if effective width < 1.0.
+`asd = nominal_width * data[5] / EFFECTIVE_WIDTH`
+data[5] = steel deck thickness
+
+abb: Bottom Bar Area
+`abb = (data[13] / EFFECTIVE_WIDTH) * math.pi * math.pow(data[12], 2) / 4
+`
+data[12] = bottom bar diameter in mm; data[13] = number of bottom bars.
+
+
