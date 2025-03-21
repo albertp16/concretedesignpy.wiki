@@ -22,6 +22,8 @@
 
 * The DN-4 manufacturer might specify an effective coverage of ~995 mm. We store 0.995 for certain area transformations or to adjust nominal deck area.
 
+***
+
 **NOMINAL DECK WIDTH**
 
 Ref: [DN-Steel Deck 4](https://atepsmr.tripod.com/dns-deck4.html)
@@ -78,3 +80,9 @@ data[15] = diameter of the top (negative) bars.
 So we measure from the slab bottom to the top bar centroid. The formula subtracts cover & half bar diameter from the top surface.
 
 > (Note: The naming dprime typically means distance to compression reinforcement or top bars, but usage can vary. Here it’s used for negative moment steel dimensioning.)
+
+***
+
+**SECTION PROPERTIES SETUP**
+
+asd: Steel deck area for the 1 m strip. a_\text{sd} \;=\; \frac{\text{(nominal_width)} \times \text{(deck_thickness)}}{\text{(EFFECTIVE\_WIDTH)}} This presumably transforms the deck coverage difference if effective_width < 1.0.
