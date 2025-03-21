@@ -76,4 +76,20 @@ data[11] = f_vibration, a factor that might amplify loads for dynamic/vibration 
 WIDTH = 1000 mm (design strip width).
 MM_TO_M = 0.001 to convert mm → m, ensuring the final load is in kN/m.
 
-w_ll = (live load in mPa) x vibration factor x 1000 x 0.001 = kN/m
+w_ll = (live load in kPa) x vibration factor x 1000 x 0.001 = kN/m
+
+***
+
+**DISTANCE TO TOP BARS**
+
+***
+
+data[4] is the total slab thickness (mm).
+
+cover is the concrete cover to top reinforcement.
+
+data[15] = diameter of the top (negative) bars.
+
+So we measure from the slab bottom to the top bar centroid. The formula subtracts cover & half bar diameter from the top surface.
+
+`(Note: The naming dprime typically means distance to compression reinforcement or top bars, but usage can vary. Here it’s used for negative moment steel dimensioning.)`
