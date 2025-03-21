@@ -27,7 +27,9 @@ BEAM_WIDTH = 350 mm: If the slab is resting on a beam, we subtract this from the
 The DN-4 manufacturer might specify an effective coverage of ~995 mm. We store 0.995 for certain area transformations or to adjust nominal deck area.
 
 **NOMINAL DECK WIDTH**
-_Ref: _[DN-Steel Deck 4](https://atepsmr.tripod.com/dns-deck4.html)
+
+Ref: [DN-Steel Deck 4](https://atepsmr.tripod.com/dns-deck4.html)
+
 | t (mm) | As (mm²/mm) |
 |--------|-------------|
 | 0.8    | 1.021       |
