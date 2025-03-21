@@ -86,14 +86,58 @@ So we measure from the slab bottom to the top bar centroid. The formula subtract
 **SECTION PROPERTIES SETUP**
 
 asd: Steel Deck Area for the 1m strip. This presumably transforms the deck coverage difference if effective width < 1.0.
+
 `asd = nominal_width * data[5] / EFFECTIVE_WIDTH`
 
-data[5] = steel deck thickness
-
 abb: Bottom Bar Area
+
 `abb = (data[13] / EFFECTIVE_WIDTH) * math.pi * math.pow(data[12], 2) / 4
 `
 
-data[12] = bottom bar diameter in mm; data[13] = number of bottom bars.
+aconc: Net concrete area in sq.mm for 1m width
 
+`data[4] x 1000 - 18480`
 
+18480 is a placeholder deduction for deck ribs or other geometric reason (a “TODO” to confirm).
+
+es = 200000 MPa: Steel modulus, typical for reinforcement or deck steel.
+
+ec = 4700 * sqrt(fc): Concrete modulus from ACI 318.
+
+nmod = es / ec: Modular ratio; e.g. ~ (200,000 / 21,385) ≈ 9.35. This is used to transform steel into “equivalent concrete.”
+
+data[4] = slab thickness
+
+data[5] = steel deck thickness
+
+data[12] = bottom bar diameter in mm
+
+data[13] = number of bottom bars
+
+***
+
+**STEEL DECK MOMENT OF INERTIA**
+
+`if data[5] == 0.8:`
+
+    `isd = 304581.947`
+
+`elif data[5] == 1.0:`
+
+    `isd = 373367.871`
+
+`elif data[5] == 1.2:`
+
+    `isd = 442153.796`
+
+`elif data[5] == 1.6:`
+
+    `isd = 579725.646`
+
+`else:`
+
+    `raise ValueError("Invalid steel deck thickness")`
+
+isd is the deck section moment of inertia per meter width (mm⁴).
+
+Must match the deck’s tested or computed cross-sectional geometry.
