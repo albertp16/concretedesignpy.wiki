@@ -14,17 +14,28 @@ All these checks and resulting values (stress utilization, deflection ratio, req
 ***
 
 **CONSTANTS AND DEFINITIONS**
+
 **1. Unit Conversions**
+
 * MM_TO_M helps convert mm to m. Needed when dealing with loads in kN/m or kN/m² vs. geometric input in mm.
+
 **2. Unit Weights**
-UW_CONC (≈24 kN/m³) is for normal-weight concrete, here taken as 23.56 kN/m³, consistent with local/producer data.
-UW_STEEL is ~77 kN/m³ (some references use 77.0–78.5 kN/m³).
+
+* UW_CONC (≈24 kN/m³) is for normal-weight concrete, here taken as 23.56 kN/m³, consistent with local/producer data.
+
+* UW_STEEL is ~77 kN/m³ (some references use 77.0–78.5 kN/m³).
+
 **3. Design Width**
-WIDTH = 1000 mm: We’re designing a 1 m strip of slab (common practice). All calculations scale to that strip.
+
+* WIDTH = 1000 mm: We’re designing a 1 m strip of slab (common practice). All calculations scale to that strip.
+
 **4. Beam Width**
-BEAM_WIDTH = 350 mm: If the slab is resting on a beam, we subtract this from the total length to find clear span (if beam_type requires).
+
+* BEAM_WIDTH = 350 mm: If the slab is resting on a beam, we subtract this from the total length to find clear span (if beam_type requires).
+
 **5. Effective Deck Width**
-The DN-4 manufacturer might specify an effective coverage of ~995 mm. We store 0.995 for certain area transformations or to adjust nominal deck area.
+
+* The DN-4 manufacturer might specify an effective coverage of ~995 mm. We store 0.995 for certain area transformations or to adjust nominal deck area.
 
 **NOMINAL DECK WIDTH**
 
