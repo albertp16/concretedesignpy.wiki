@@ -87,11 +87,13 @@ So we measure from the slab bottom to the top bar centroid. The formula subtract
 
 asd: Steel Deck Area for the 1m strip. This presumably transforms the deck coverage difference if effective width < 1.0.
 `asd = nominal_width * data[5] / EFFECTIVE_WIDTH`
+
 data[5] = steel deck thickness
 
 abb: Bottom Bar Area
 `abb = (data[13] / EFFECTIVE_WIDTH) * math.pi * math.pow(data[12], 2) / 4
 `
+
 data[12] = bottom bar diameter in mm; data[13] = number of bottom bars.
 
 
