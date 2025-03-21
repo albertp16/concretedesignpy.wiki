@@ -69,8 +69,6 @@ w_l_l = (live load in kPa) x vibration factor x 1000 x 0.001 = kN/m
 
 **DISTANCE TO TOP BARS**
 
-***
-
 data[4] is the total slab thickness (mm).
 
 cover is the concrete cover to top reinforcement.
@@ -118,26 +116,205 @@ data[13] = number of bottom bars
 
 **STEEL DECK MOMENT OF INERTIA**
 
-`if data[5] == 0.8:`
+Ref: [DN-Steel Deck 4](https://atepsmr.tripod.com/dns-deck4.html)
 
-    `isd = 304581.947`
-
-`elif data[5] == 1.0:`
-
-    `isd = 373367.871`
-
-`elif data[5] == 1.2:`
-
-    `isd = 442153.796`
-
-`elif data[5] == 1.6:`
-
-    `isd = 579725.646`
-
-`else:`
-
-    `raise ValueError("Invalid steel deck thickness")`
+| t (mm) | isd (mm^4/mm) |
+|--------|-------------|
+| 0.8    | 518       |
+| 1      | 648       |
+| 1.2    | 777       |
+| 1.6    | 1037       |
 
 isd is the deck section moment of inertia per meter width (mm⁴).
 
 Must match the deck’s tested or computed cross-sectional geometry.
+
+`sn = isd / (50 - 18.333)`
+
+`sp = isd / 18.333`
+
+Possibly these are section moduli to the top & bottom fiber of the steel deck cross-section. (50 - 18.333) might represent the distance from deck top to centroid; 18.333 from deck bottom to centroid.
+
+***
+
+**WEIGHT COMPONENTS AND FACTORED LOADS**
+
+wsd: Steel deck self-weight (kN/m).
+
+Multiply deck area (mm²/m) by steel’s unit weight (kN/m³) and convert mm² to m² (÷1,000,000).
+
+wconc: Concrete slab self-weight (kN/m) for the 1 m strip, similarly using aconc × UW_CONC / 1e6.
+
+wsidl: Superimposed dead load in kN/m.
+
+data[6] is sdl in kN/m² × 1 m → kN/m, plus “(data[3]/1000) * 23.56,” presumably an additional topping.
+
+wcl: Possibly a construction load or additional load for forms
+
+w1: Factored load for the construction stage, using something like 1.6 × wconc + 1.2 × wsd + 1.4 × wcl.
+
+wp: Factored load for the service or final stage, i.e. 1.6 × wll + 1.2 × (wsidl + wconc + wsd).
+
+***
+
+**TEMPORARY PROPS AND FORMING STRESS**
+
+data[10] = number of props used during pouring. More props => the effective span for the wet load is shorter. So we define spanprop = span / (nprops + 1).
+
+fip1 and fip2 reflect approximate deck pre-stress or deck stress at midspan under wet concrete. They differ by the coefficient (0.125 vs 0.08) to account for different structural continuity assumptions.
+
+0.95 factor might be a reduction factor or partial safety factor.
+
+Dividing by sn transforms the moment to a fiber stress in the steel deck.
+
+`if data[10] == 0:`
+
+    `fipa = fip1`
+
+`else:`
+
+    `fipa = fip2`
+
+`if fipa < 0.95 * data[8]:`
+
+    `fip = fipa`
+
+`else:`
+
+    `fip = data[8]`
+
+This ensures the deck’s “initial forming stress” doesn’t exceed 95% of deck yield. If it does, set it to data[8] (the deck yield).
+
+Ultimately, fip is the pre-stress offset subtracted from deck’s allowable capacity.
+
+
+***
+
+**CRACKED AND UNCRACKED SECTION INERTIA (POSITIVE BENDING)**
+
+ax, bx, cx: These appear to be coefficients for solving a quadratic that finds the neutral axis location (ac) in the cracked section. A typical approach is to assume a linear strain distribution, set the internal tension = internal compression, and solve for the neutral axis.
+
+Once ac is found, the code computes ic = moment of inertia of the cracked section. The terms include:
+
+* (1000/3/nmod) x ac^3: Possibly the compressed concrete block’s inertia.
+isd: The steel deck’s own inertia.
+
+* asd x (distance)^2 and abb x (distance)^2: Parallel axis shift of steel deck area & rebar to the new NA.
+
+`sc = ic / (data[4] - ac): The section modulus from top or bottom (depending on sign convention).`
+
+`b2 = 534`
+`aux = (WIDTH - b2) / (2 * nmod)`
+`bux = (asd + abb) + (b2 * data[4] / nmod)`
+`cux = (`
+    `asd * (data[4] - 22.149)`
+    `+ abb * (data[4] - data[14])`
+    `+ b2 * math.pow(data[4], 2) / (2 * nmod)`
+`)`
+`auc = (-bux + math.sqrt(bux**2 + 4 * aux * cux)) / (2 * aux)`
+
+`iuc = (`
+    `(1000 / 3 / nmod) * math.pow(auc,3)`
+    `+ asd * math.pow(data[4] - auc - 22.149,2)`
+    `+ abb * math.pow(data[4] - auc - data[14],2)`
+    `+ (534 / 3 / nmod) * math.pow(data[4] - auc,3)`
+`)`
+`suc = iuc / 22.149`
+
+Similar approach for the uncracked section. Possibly b2=534 mm is the rib base width (some geometry specific to this deck). The code solves another quadratic to find the neutral axis without tension cracks.
+
+Then iuc is the uncracked moment of inertia.
+
+Finally:
+
+`iave = (iuc + ic) / 2`
+
+The average of cracked & uncracked inertia, consistent with some design references (ACI, ANSI/SDI) for an approximate deflection calculation.
+
+***
+
+**FACTORED MOMENTS AT MIDSPAN/SUPPORT**
+
+data[16] = coefficient for negative moment region at support, e.g. 0.1 for a certain continuous condition. The function multiplies by wp * L².
+
+For midspan in a simple span: $M = w L^2 / 8 \Rightarrow 0.125,w,L^2$.
+
+For two-span continuous: might use 0.08 as an approximate.
+
+Dividing span by 1000 converts to meters for the load calculations in kN·m.
+
+***
+
+**CONCRETE STRESS CHECK**
+
+fc_calc: Tension stress in concrete? Actually, it’s more typical to see compressive stress. This code uses moment × distance ($ac$) / $ic$ × $1/nmod$ to get an extreme fiber stress, scaled by 1,000,000 for unit conversion.
+
+allowablefc = 0.85 × $f'_c$. That is a reduced compressive strength used in a working stress sense.
+
+We compare $\sigma_\text{c} / (0.85, f'_c)$; if < 1, then OK.
+
+**STEEL DECK STRESS CHECK**
+
+fsd: Tension stress in the deck at the bottom fiber = $M \times (depth) / I$.
+Factor 1,000,000 adjusts from kN·m to N·mm if needed.
+
+allowablefsd = $0.85 , f_{y,\text{deck}} - f_{ip}$, i.e. the deck yield minus the “initial forming stress” portion.
+
+* If the offset is > 0.85 x yield, that might make the net “allowable” negative, hence the check for < 0.
+
+Compare fsd / allowablefsd; < 1 means pass, > 1 means fail.
+
+***
+
+**STEEL BAR STRESS CHECK**
+
+Similar to deck stress, but for rebar:
+
+* $\sigma_s = M \cdot \text{(depth to bars)} / I$.
+
+Compare to $0.9, f_y$ as the working limit. If $\sigma_s \le 0.9, f_y$, we call it SAFE.
+
+***
+
+**DEFLECTION CHECK (LIVE LOAD AND TOTAL)**
+
+These formulas are simplified from beam deflection equations. The 0.013 is a coefficient combining factors like $5/384$ plus unit conversions.
+
+deflection_LL uses live load only (wll).
+
+deflection uses live + dead (including deck + concrete + superimposed).
+
+Compare each to the typical span/360 or span/240 limit from ACI/ASCE. If the ratio < 1, SAFE.
+
+***
+
+**NEGATIVE REINFORCEMENT AT SUPPORT**
+
+This is solving a quadratic to find required area of steel $A_s$ for negative moment capacity at supports.
+
+If nspan = 0, no negative moment region for a simply supported span, so no negative bars needed.
+
+If continuous, it calculates $A_{s,\text{neg}}$ from a rearranged ACI flexural formula. Then divides by bar area $\pi (d_{\text{top bar}})^2/4$ to find number of bars.
+
+Spacing:
+
+`if nbar_neg == 0:`
+    `sneg = 0`
+`else:`
+    `sneg = 1000 / nbar_neg`
+
+This yields a bar spacing (in mm) for the top negative reinforcement. For example, if you need 3 bars in 1 m, spacing = ~333 mm.
+
+***
+
+**TEMPERATURE (SHRINKAGE) REINFORCEMENT**
+
+A common code minimum for temperature/shrinkage steel is ~0.002 × cross-sectional area of concrete (or 0.18% by area).
+
+If aww is that minimum steel area, we find how many bars of diameter data[17] (distribution steel) are required in 1 m, then compute spacing.
+
+***
+
+**RETURN RESULTS**
+
+The calling script (if __name__ == "__main__":) iterates over various slab panels, calls compute_metaldecking, and prints out pass/fail notes for deck stress, concrete stress, steel bar stress, and deflections. It also prints the recommended negative reinforcement and temperature steel spacing.
